@@ -32,4 +32,12 @@ export class LoginPage {
         await this.password.fill(passwd);
         await this.submitButton.click();
     }
+
+    // Same as login(), but waits for the backend response: useful for repeated
+    // attempts where the error message doesn't change between them.
+    async loginAndWaitForResponse(email: string, passwd: string) {
+        const response = this.page.waitForResponse(r => r.url().includes('/users/login'));
+        await this.login(email, passwd);
+        await response;
+    }
 }

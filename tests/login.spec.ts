@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 import { LoginPage } from '@pages/LoginPage';
 import { AccountPage } from '@pages/AccountPage';
 import { HomePage } from '@pages/HomePage';
-import { users } from '@data/users';
+import { users, newUser } from '@data/users';
+import { registerUser } from '@utils/api';
 
 test.describe('Login', () => {
   let login: LoginPage;
@@ -93,5 +94,29 @@ test.describe('Login', () => {
     await login.forgotPasswordLink.click();
 
     await expect(page).toHaveURL(/\/auth\/forgot-password$/);
+  });
+
+  test('redirects to login when accessing account without session', async ({ page }) => {
+    await page.goto('/account');
+
+    await expect(page).toHaveURL(/\/auth\/login$/);
+    await expect(login.submitButton).toBeVisible();
+  });
+
+  test('locks account after 3 failed login attempts', async ({ request }) => {
+    const user = newUser();
+    await registerUser(request, user);
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      await login.loginAndWaitForResponse(user.email, 'Wrong-pass-1!');
+      await expect(login.errorLoginMsg).toHaveText('Invalid email or password');
+    }
+
+    await login.loginAndWaitForResponse(user.email, 'Wrong-pass-1!');
+    await expect(login.errorLoginMsg).toHaveText('Account locked, too many failed attempts. Please contact the administrator.');
+
+    // Once locked, even the correct password is rejected
+    await login.loginAndWaitForResponse(user.email, user.password);
+    await expect(login.errorLoginMsg).toHaveText('Account locked, too many failed attempts. Please contact the administrator.');
   });
 });
