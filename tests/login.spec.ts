@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '@pages/LoginPage';
 import { AccountPage } from '@pages/AccountPage';
-import { HomePage } from '@pages/HomePage';
 import { users, newUser } from '@data/users';
 import { registerUser } from '@utils/api';
 
@@ -19,15 +18,14 @@ test.describe('Login', () => {
 
     await expect(page).toHaveURL(/\/account$/);
     await expect(account.pageTitle).toHaveText('My account');
-    await expect(account.navMenu).toContainText(users.customer.fullName);
+    await expect(account.header.navMenu).toContainText(users.customer.fullName);
   });
 
   test('logs in successfully as admin', async ({ page }) => {
-    const account = new AccountPage(page);
     await login.login(users.admin.email, users.admin.password);
 
     await expect(page).toHaveURL(/\/admin\/dashboard$/);
-    await expect(account.navMenu).toContainText(users.admin.fullName);
+    await expect(login.header.navMenu).toContainText(users.admin.fullName);
   });
 
   test('shows error with invalid credentials', async () => {
@@ -74,14 +72,13 @@ test.describe('Login', () => {
 
   test('logs out successfully', async ({ page }) => {
     const account = new AccountPage(page);
-    const home = new HomePage(page);
     await login.login(users.customer.email, users.customer.password);
     await expect(page).toHaveURL(/\/account$/);
 
-    await account.logout();
+    await account.header.logout();
 
     await expect(page).toHaveURL(/\/auth\/login$/);
-    await expect(home.signInButton).toBeVisible();
+    await expect(account.header.signInLink).toBeVisible();
   });
 
   test('navigates to register page', async ({ page }) => {
@@ -108,15 +105,15 @@ test.describe('Login', () => {
     await registerUser(request, user);
 
     for (let attempt = 1; attempt <= 3; attempt++) {
-      await login.loginAndWaitForResponse(user.email, 'Wrong-pass-1!');
+      await login.login(user.email, 'Wrong-pass-1!', { waitForResponse: true });
       await expect(login.errorLoginMsg).toHaveText('Invalid email or password');
     }
 
-    await login.loginAndWaitForResponse(user.email, 'Wrong-pass-1!');
+    await login.login(user.email, 'Wrong-pass-1!', { waitForResponse: true });
     await expect(login.errorLoginMsg).toHaveText('Account locked, too many failed attempts. Please contact the administrator.');
 
     // Once locked, even the correct password is rejected
-    await login.loginAndWaitForResponse(user.email, user.password);
+    await login.login(user.email, user.password, { waitForResponse: true });
     await expect(login.errorLoginMsg).toHaveText('Account locked, too many failed attempts. Please contact the administrator.');
   });
 });

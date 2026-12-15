@@ -1,19 +1,5 @@
-import { Page, Locator } from '@playwright/test';
+import { BasePage } from './BasePage';
 
-export class HomePage {
-  readonly page: Page;
-  readonly signInButton: Locator;
-
-  constructor(page: Page) {
-    this.page = page;
-    this.signInButton = page.locator('[data-test="nav-sign-in"]');
-  }
-
-  async goto() {
-    await this.page.goto('/');
-  }
-
-  async clickOnSignIn() {
-    await this.signInButton.click();
-  }
+export class HomePage extends BasePage {
+  protected readonly path = '/';
 }
