@@ -1,20 +1,12 @@
 import { Page, Locator } from '@playwright/test';
+import { BasePage } from './BasePage';
 
-export class AccountPage {
-  readonly page: Page;
+export class AccountPage extends BasePage {
+  protected readonly path = '/account';
   readonly pageTitle: Locator;
-  readonly navMenu: Locator;
-  readonly signOutLink: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.pageTitle = page.locator('[data-test="page-title"]');
-    this.navMenu = page.locator('[data-test="nav-menu"]');
-    this.signOutLink = page.locator('[data-test="nav-sign-out"]');
-  }
-
-  async logout() {
-    await this.navMenu.click();
-    await this.signOutLink.click();
   }
 }
